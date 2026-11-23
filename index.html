@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Parede de Post-it · CTAL-TM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Gloria+Hallelujah&family=Indie+Flower&family=Kalam:wght@400;700&family=Pangolin&family=Patrick+Hand&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #243044;
+    --wall: #f6f1e7;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    color: var(--ink);
+    min-height: 100vh;
+    overflow: scroll;
+    display: flex;
+    flex-direction: column;
+    font-family: "Segoe Print", "Segoe Script", "Comic Sans MS", cursive;
+    background:
+      radial-gradient(900px 420px at 12% -10%, rgba(255,255,255,.9), transparent 55%),
+      radial-gradient(700px 380px at 100% 0%, rgba(255, 214, 170, .35), transparent 50%),
+      linear-gradient(180deg, #fbf7f0 0%, var(--wall) 40%, #efe6d8 100%);
+  }
+  body.fundo .bar,
+  body.fundo .hint,
+  body.fundo .pens { display: none; }
+  body.fundo { height: 100vh; overflow: hidden; }
+
+  .bar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 10px 16px 0;
+  }
+  .bar button, .banner {
+    font-family: "Segoe UI", system-ui, sans-serif;
+  }
+  .bar button {
+    border: 0;
+    background: #fff;
+    color: #243044;
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 rgba(80, 50, 30, .12);
+  }
+  .bar button:hover { transform: translateY(-1px); }
+  .bar button:focus-visible { outline: 3px solid #6d5efc; outline-offset: 2px; }
+  .bar button.primary { background: #6d5efc; color: white; }
+
+  .hint {
+    margin: 8px 18px 0;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 13px;
+    color: #6d6256;
+  }
+
+  .wall {
+    position: relative;
+    width: 1760px;
+    min-width: 1760px;
+    height: 2000px;
+    flex: none;
+    margin: 12px 28px 48px;
+  }
+  body.fundo .wall {
+    width: auto;
+    min-width: 0;
+    flex: 1;
+    height: auto;
+    margin: 4px 14px 10px;
+  }
+  .banner {
+    align-self: center;
+    margin: 6px auto 0;
+    background: linear-gradient(180deg, #8d7cff, #6d5efc);
+    color: white;
+    border-radius: 999px;
+    padding: 10px 22px;
+    font-weight: 800;
+    letter-spacing: .01em;
+    box-shadow: 0 10px 24px rgba(109, 94, 252, .35);
+    z-index: 2;
+  }
+
+  .note {
+    --r: -1.5deg;
+    position: absolute;
+    height: auto;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+    transform: rotate(var(--r));
+    filter: drop-shadow(3px 8px 8px rgba(90, 60, 20, .16));
+    touch-action: none;
+  }
+  .note .card {
+    position: absolute;
+    inset: 0;
+    border-radius: 2px 3px 4px 2px;
+    transform-style: preserve-3d;
+    transition: transform .45s ease;
+  }
+  .note.flipped .card { transform: rotateY(180deg); }
+  .note.glow { z-index: 4; animation: pop .7s ease; }
+  @keyframes pop {
+    0% { transform: rotate(var(--r)) scale(1); }
+    40% { transform: rotate(0deg) scale(1.06); }
+    100% { transform: rotate(var(--r)) scale(1); }
+  }
+  .face {
+    position: absolute;
+    inset: 0;
+    padding: 16px 12px 12px;
+    backface-visibility: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    text-align: left;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.35), transparent 28%),
+      var(--paper);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.35);
+  }
+  .face.back {
+    transform: rotateY(180deg);
+    justify-content: flex-start;
+    padding-top: 14px;
+    font-size: 18px;
+    line-height: 1.25;
+  }
+  .kicker {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    opacity: 1;
+  }
+  .big {
+    font-size: clamp(16px, 1.35vw, 26px);
+    line-height: 1.15;
+    margin: 0;
+  }
+  .sub {
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.25;
+    opacity: 1;
+  }
+  .face.back p { margin: 0 0 6px; }
+  .note::after {
+    content: "";
+    position: absolute;
+    top: -8px;
+    left: 50%;
+    width: 46px;
+    height: 14px;
+    transform: translateX(-50%) rotate(-3deg);
+    background: rgba(255,255,255,.55);
+    box-shadow: 0 1px 1px rgba(0,0,0,.05);
+    pointer-events: none;
+    z-index: 3;
+  }
+  .yellow { --paper: #ffe56a; color: #3a4a12; font-family: "Caveat", "Segoe Print", cursive; }
+  .pink { --paper: #ffb7d0; color: #7a2048; font-family: "Gloria Hallelujah", "Segoe Script", cursive; }
+  .green { --paper: #b6ee9a; color: #1c4a2c; font-family: "Kalam", "Segoe Print", cursive; }
+  .blue { --paper: #a9dcff; color: #163e66; font-family: "Patrick Hand", "Segoe Print", cursive; }
+  .peach { --paper: #ffc999; color: #7a3d10; font-family: "Pangolin", "Comic Sans MS", cursive; }
+  .lilac { --paper: #ddd4ff; color: #3a2d78; font-family: "Indie Flower", "Segoe Script", cursive; }
+  .note.sheet {
+    font-family: "Patrick Hand", "Segoe Print", cursive;
+    color: #1b2744;
+  }
+  .note.sheet .face {
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 16px 16px 14px 36px;
+    background-color: #fbfaf6;
+    background-image:
+      linear-gradient(90deg, transparent 26px, rgba(214, 92, 92, .55) 26px, rgba(214, 92, 92, .55) 28px, transparent 28px);
+    box-shadow: inset 0 0 0 1px rgba(180, 170, 150, .45);
+  }
+  .note.sheet::after { display: none; }
+  .note.sheet .card { border-radius: 2px; }
+  .note.sheet .card::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    border-style: solid;
+    border-width: 0 26px 26px 0;
+    border-color: transparent #e4dccb transparent transparent;
+    z-index: 4;
+    pointer-events: none;
+  }
+  .note.sheet .kicker { color: #8d3144; font-size: 15px; }
+  .note.sheet .big { font-size: 28px; margin-bottom: 2px; }
+  .note.sheet .rule {
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.28;
+  }
+  .note.lg .big { font-size: clamp(22px, 1.8vw, 32px); }
+  .note.lg .sub { font-size: 24px; }
+  .note.sm .big { font-size: clamp(15px, 1.15vw, 20px); }
+  .note.sm .face.back { font-size: 16px; }
+  .note.sm .sub { font-size: 17px; }
+  .pink .big, .lilac .big { font-size: clamp(15px, 1.15vw, 22px); }
+  .pink.lg .big, .lilac.lg .big { font-size: clamp(20px, 1.6vw, 28px); }
+  .hit {
+    font-weight: 700;
+    background: rgba(255, 255, 255, .78);
+    border-radius: 4px;
+    padding: 0 2px;
+    box-decoration-break: clone;
+  }
+
+  .dragging { z-index: 6; filter: drop-shadow(6px 16px 12px rgba(90, 60, 20, .28)); }
+
+  .pens {
+    position: absolute;
+    left: 16px;
+    top: 8px;
+    display: flex;
+    gap: 8px;
+    padding: 0;
+    pointer-events: none;
+    z-index: 21;
+  }
+  .pen {
+    width: 12px;
+    height: 36px;
+    border-radius: 3px 3px 2px 2px;
+    position: relative;
+    transform: rotate(var(--tilt));
+  }
+  .pen::before {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: -8px;
+    margin: auto;
+    width: 0; height: 0;
+    border-left: 7px solid transparent;
+    border-right: 7px solid transparent;
+    border-top: 10px solid #f7f4ee;
+  }
+  .pen i {
+    position: absolute;
+    left: 0; right: 0; top: 0;
+    height: 16px;
+    background: rgba(0,0,0,.18);
+    border-radius: 3px 3px 0 0;
+  }
+
+  @media (max-width: 1100px) {
+    body { height: auto; overflow: auto; }
+    .wall { position: static; display: flex; flex-wrap: wrap; gap: 14px; height: auto; margin: 12px; }
+    .note { position: relative !important; left: auto !important; top: auto !important; width: 30% !important; height: 180px !important; }
+    .note.lg { width: 46% !important; height: 210px !important; }
+    .note.sm { width: 30% !important; height: 160px !important; }
+  }
+  @media (max-width: 700px) {
+    .note, .note.lg, .note.sm { width: 46% !important; }
+    .bar { flex-wrap: wrap; justify-content: center; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .note .card, .note.glow { transition: none; animation: none; }
+  }
+  @media print {
+    .bar, .hint, .pens, .banner { display: none !important; }
+    body { background: white; }
+    .wall { display: block; }
+    body { height: auto; overflow: visible; display: block; }
+    .wall { position: static; display: block; height: auto; }
+    .note {
+      position: relative !important;
+      left: auto !important;
+      top: auto !important;
+      break-inside: avoid;
+      width: 240px !important;
+      height: 200px !important;
+      margin: 10px;
+      display: inline-block;
+      filter: none;
+      transform: none !important;
+    }
+    .face.back { display: none; }
+    .face.front { position: relative; height: 200px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <button type="button" id="draw" class="primary">Sortear um post-it</button>
+    <button type="button" id="flipAll">Virar todas</button>
+    <button type="button" id="reset">Voltar à parede</button>
+    <button type="button" id="print">Imprimir para a parede real</button>
+  </div>
+  <p class="hint">Clique para virar. Arraste um post-it para cima de outro para trocar de lugar. As frases da frente são as da parede de papel.</p>
+  <div class="banner">✦ Parede de Post-it · CTAL-TM ✦</div>
+  <main class="wall" id="wall">
+
+    <button class="note sheet lg" style="--r:-1.1deg" data-id="emd" type="button">
+      <span class="card"><span class="face front"><span class="kicker">Folha · economia</span><p class="big"><span class="hit">fora menos dentro</span></p><p class="rule">EMD = média de CFex − (média de CAv + média de CFin)</p><p class="rule">São médias por defeito. O <span class="hit">180</span> de prevenção fica de fora.</p><p class="rule">4.000 − (500 + 200) = <span class="hit">3.300</span></p><p class="rule">Achar ou corrigir mais caro: a economia cai. Falha externa menor: a economia cai. Prevenção muda: a economia fica.</p></span><span class="face back"><p class="kicker">Como a média é feita</p><p class="rule">Prevenção, avaliação e falha interna usam os defeitos achados antes do lançamento.</p><p class="rule">A falha externa usa os defeitos achados depois.</p><p class="rule">Isso não coloca a prevenção dentro da subtração.</p></span></span>
+    </button>
+    <button class="note sheet lg" style="--r:0.8deg" data-id="ctq" type="button">
+      <span class="card"><span class="face front"><span class="kicker">Folha · custo total</span><p class="big"><span class="hit">P inteiro</span>, dois antes, um depois</p><p class="rule">CTQ = CPD + (CAv × NDalb) + (CFin × NDaln) + (CFex × NDpln)</p><p class="rule"><span class="hit">CPD</span> soma uma vez, sem multiplicar.</p><p class="rule"><span class="hit">NDalb</span> antes da liberação × avaliação.</p><p class="rule"><span class="hit">NDaln</span> antes do lançamento × falha interna.</p><p class="rule"><span class="hit">NDpln</span> após o lançamento × falha externa.</p></span><span class="face back"><p class="kicker">Não invente duas fases</p><p class="rule">No inglês, os dois “antes” são o mesmo grupo: defeitos achados antes do release.</p><p class="rule">Sem essas quantidades, não feche o custo total.</p></span></span>
+    </button>
+    <button class="note green md" style="--r:-1.2deg" data-id="ancora" type="button">
+      <span class="card"><span class="face front"><span class="kicker">âncora</span><p class="big">4 mil − 700 = <span class="hit">3.300</span></p></span><span class="face back"><p><span class="hit">CPD 180 fica de fora.</span> CAv 500 + CFin 200 = 700.</p><p>EMD = 4.000 − 700 = <span class="hit">3.300</span>.</p></span></span>
+    </button>
+    <button class="note blue md" style="--r:2deg" data-id="semp" type="button">
+      <span class="card"><span class="face front"><span class="kicker">armadilha</span><p class="big">EMD <span class="hit">não tem P</span></p></span><span class="face back"><p>A média do CPD usa defeitos de antes, e mesmo assim <span class="hit">não entra</span> na subtração.</p><p>Se o CPD triplica, a EMD continua <span class="hit">3.300</span>.</p></span></span>
+    </button>
+    <button class="note peach sm" style="--r:-1.4deg" data-id="aap" type="button">
+      <span class="card"><span class="face front"><span class="kicker">siglas</span><p class="big"><span class="hit">dois A</span>, <span class="hit">um P</span></p></span><span class="face back"><p>NDalb = antes da liberação × CAv. NDaln = antes do lançamento × CFin.</p><p>NDpln = após o lançamento × CFex. Os dois “antes” são defeitos de antes do release.</p></span></span>
+    </button>
+
+    <button class="note lilac sm" style="--r:2.4deg" data-id="p" type="button">
+      <span class="card"><span class="face front"><span class="kicker">P</span><p class="big">previne</p><p class="sub">CPD · uma vez, inteiro</p></span><span class="face back"><p>Treino de código seguro, revisão cedo da base, comunicação, análise de risco de produto.</p><p><span class="hit">Não entra na EMD.</span> No CTQ soma uma vez, sem multiplicar.</p></span></span>
+    </button>
+    <button class="note yellow sm" style="--r:-2.6deg" data-id="a" type="button">
+      <span class="card"><span class="face front"><span class="kicker">A</span><p class="big">acha</p><p class="sub">CAv · × antes</p></span><span class="face back"><p>Teste estático, dinâmico, revisão de produto, teste de aceite.</p><p>Na EMD, <span class="hit">subtrai</span>. No CTQ, × NDalb (<span class="hit">antes da liberação</span>).</p></span></span>
+    </button>
+    <button class="note pink sm" style="--r:1.8deg" data-id="f" type="button">
+      <span class="card"><span class="face front"><span class="kicker">F</span><p class="big">fica dentro</p><p class="sub">CFin · × antes</p></span><span class="face back"><p>Corrigir no teste, workaround, atraso até resolver defeito achado no teste.</p><p>Na EMD, <span class="hit">subtrai</span>. No CTQ, × NDaln (<span class="hit">antes do lançamento</span>).</p></span></span>
+    </button>
+    <button class="note green sm" style="--r:-1.5deg" data-id="e" type="button">
+      <span class="card"><span class="face front"><span class="kicker">E</span><p class="big">escapou</p><p class="sub">CFex · × depois</p></span><span class="face back"><p>Depois da entrega: receita, ativo, saúde, vida, ambiente, custo legal, defeito de campo.</p><p><span class="hit">A EMD parte daqui.</span> No CTQ, × NDpln (<span class="hit">após o lançamento</span>).</p></span></span>
+    </button>
+    <button class="note blue md" style="--r:1.1deg" data-id="pafe" type="button">
+      <span class="card"><span class="face front"><span class="kicker">PAFE</span><p class="big">previne, acha, fica, escapou</p></span><span class="face back"><p>Feigenbaum, este syllabus: empresa e cliente. Boehm, no Foundation: prevenir contra falhar.</p><p>Avaliação + falha interna costumam ser <span class="hit">bem menores</span> que a falha externa.</p></span></span>
+    </button>
+
+    <button class="note sheet lg" style="--r:-0.7deg" data-id="roi" type="button">
+      <span class="card"><span class="face front"><span class="kicker">Folha · ROI da ferramenta</span><p class="big">cinco olhares</p><p class="rule"><span class="hit">Paga</span>: a gerência exige ROI positivo.</p><p class="rule">Sustenta: poucas ferramentas. Lidera: valor medido.</p><p class="rule">Clica: tarefa, aprender, operar. Conserta: manter.</p><p class="rule">Calcula o gerente de teste. No ágil, pode ser a equipe. O custo-benefício vem <span class="hit">antes</span> de comprar ou construir.</p></span><span class="face back"><p class="kicker">O que entra na conta</p><p class="rule">Uma vez: requisitos, escolha e prova de conceito, compra ou desenvolvimento, diretrizes, treino inicial, integração, hardware.</p><p class="rule">Todo período: licença e suporte, manutenção, treino contínuo, portar.</p><p class="rule">O ROI total é a mistura de todas as ferramentas.</p></span></span>
+    </button>
+    <button class="note yellow sm" style="--r:2.2deg" data-id="lmtp" type="button">
+      <span class="card"><span class="face front"><span class="kicker">todo mês</span><p class="big"><span class="hit">LMTP</span></p><p class="sub">licença e suporte, manutenção, treino, portar</p></span><span class="face back"><p>Volta: licença e suporte, manutenção, treino contínuo, portar de ambiente.</p><p><span class="hit">Treino inicial</span> acontece uma vez só.</p></span></span>
+    </button>
+    <button class="note pink md" style="--r:-2deg" data-id="uma" type="button">
+      <span class="card"><span class="face front"><span class="kicker">uma vez</span><p class="big">sete do começo</p></span><span class="face back"><p>Requisitos, escolher ferramenta e fornecedor com prova de conceito, comprar ou adaptar ou desenvolver, diretrizes, treino inicial, integrar, hardware e software.</p></span></span>
+    </button>
+    <button class="note green md" style="--r:1.4deg" data-id="asea" type="button">
+      <span class="card"><span class="face front"><span class="kicker">vida da ferramenta</span><p class="big">nasce, sustenta, muda, aposenta</p></span><span class="face back"><p>Aquisição: nomear o dono. Suporte: backup e troca de dados. Evolução: ambiente complexo quebra fácil.</p><p>Aposentadoria: arquivar o dado. Decisão cedo muda o ROI.</p></span></span>
+    </button>
+    <button class="note blue md" style="--r:-2.4deg" data-id="bohm" type="button">
+      <span class="card"><span class="face front"><span class="kicker">Boehm</span><p class="big">tarde sai <span class="hit">caro</span></p></span><span class="face back"><p><span class="hit">Falha interna</span>, o custo de corrigir, sobe quanto mais tarde no ciclo. <span class="hit">Falha externa</span> é só após a entrega.</p><p>Teste demais custa mais que o risco reduzido. Teste de menos sai mais caro que o teste omitido.</p></span></span>
+    </button>
+
+    <button class="note lilac sm" style="--r:1.6deg" data-id="risco" type="button">
+      <span class="card"><span class="face front"><span class="kicker">riscos do ROI</span><p class="big">time verde</p></span><span class="face back"><p>Time verde, fornecedor muda, conta sobe, ganho encolhe.</p><p>Imaturidade, política do fornecedor, custo acima, benefício abaixo.</p></span></span>
+    </button>
+    <button class="note peach sm" style="--r:-2.2deg" data-id="benef" type="button">
+      <span class="card"><span class="face front"><span class="kicker">6 benefícios</span><p class="big">menos mão</p></span><span class="face back"><p>Menos trabalho repetitivo, ciclo mais curto, execução mais barata, mais cobertura só dos tipos que a ferramenta alcança, menos erro humano, informação mais rápida.</p></span></span>
+    </button>
+    <button class="note yellow md" style="--r:1.3deg" data-id="somar" type="button">
+      <span class="card"><span class="face front"><span class="kicker">prova</span><p class="big"><span class="hit">somar</span> é a conta errada</p></span><span class="face back"><p>Avaliação ou interna sobe: <span class="hit">EMD cai</span>. Externa cai: <span class="hit">EMD cai</span>. Somar erra a conta.</p><p>Médias de prevenção, avaliação e interna: defeitos de antes. Média externa: defeitos de depois.</p></span></span>
+    </button>
+    <button class="note pink sm" style="--r:-1.1deg" data-id="siglas" type="button">
+      <span class="card"><span class="face front"><span class="kicker">caneta</span><p class="big">saiu, achou, ficou, preveniu</p></span><span class="face back"><p>CFex saiu para o cliente. CAv achou. CFin ficou no teste. CPD preveniu.</p></span></span>
+    </button>
+    <button class="note green sm" style="--r:2.1deg" data-id="hora" type="button">
+      <span class="card"><span class="face front"><span class="kicker">oportunidade</span><p class="big">hora na ferramenta não é teste</p></span><span class="face back"><p>O tempo de avaliar, administrar, treinar e usar a ferramenta podia ter sido teste.</p><p>Pode faltar gente antes de a ferramenta ajudar.</p></span></span>
+    </button>
+  </main>
+  <div class="pens" aria-hidden="true">
+    <span class="pen" style="background:#ff4d6d;--tilt:-8deg"><i></i></span>
+    <span class="pen" style="background:#ffd60a;--tilt:6deg"><i></i></span>
+    <span class="pen" style="background:#4cc9f0;--tilt:-3deg"><i></i></span>
+    <span class="pen" style="background:#80ed99;--tilt:8deg"><i></i></span>
+    <span class="pen" style="background:#ff8c42;--tilt:-6deg"><i></i></span>
+    <span class="pen" style="background:#b5179e;--tilt:4deg"><i></i></span>
+    <span class="pen" style="background:#4895ef;--tilt:-2deg"><i></i></span>
+  </div>
+  <script>
+    const wall = document.getElementById("wall");
+    const notes = () => [...wall.querySelectorAll(".note")];
+    const orderKey = "parede-postit-pos-v4";
+    const layout = {
+      emd: [1, 1, 31, 32],
+      ancora: [1, 35, 14.5, 14],
+      semp: [17.5, 35.5, 14.5, 14],
+      somar: [1, 51.5, 31, 13],
+      ctq: [34.5, 1, 29, 32],
+      p: [66, 1, 14.5, 14.5],
+      a: [82.5, 2, 15.5, 14.5],
+      f: [66, 18, 14.5, 14.5],
+      e: [82.5, 19, 15.5, 14.5],
+      aap: [34.5, 35, 29, 13],
+      pafe: [66, 35.5, 15.5, 14],
+      siglas: [83.5, 36, 14.5, 13.5],
+      bohm: [66, 52, 32, 16],
+      roi: [1, 71, 28, 27],
+      lmtp: [31, 71, 20, 12.5],
+      uma: [53, 71.5, 21, 13],
+      asea: [76, 71, 22, 13.5],
+      risco: [31, 86, 20, 12],
+      benef: [53, 87, 21, 11.5],
+      hora: [76, 87, 22, 11.5]
+    };
+
+    function boxOf(note) {
+      return { left: note.style.left, top: note.style.top, width: note.style.width, height: note.style.height };
+    }
+    function place(note, box) {
+      note.style.left = box[0] + "%";
+      note.style.top = box[1] + "%";
+      note.style.width = box[2] + "%";
+      note.style.height = box[3] + "%";
+    }
+    function applyLayout() {
+      notes().forEach((note) => {
+        if (layout[note.dataset.id]) place(note, layout[note.dataset.id]);
+      });
+    }
+    function savePositions() {
+      const data = { v: 4 };
+      notes().forEach((note) => { data[note.dataset.id] = boxOf(note); });
+      localStorage.setItem(orderKey, JSON.stringify(data));
+    }
+    function restorePositions() {
+      const raw = localStorage.getItem(orderKey);
+      if (!raw) return false;
+      const data = JSON.parse(raw);
+      if (!data || data.v !== 4 || !data.emd) return false;
+      notes().forEach((note) => {
+        const box = data[note.dataset.id];
+        if (!box) return;
+        note.style.left = box.left;
+        note.style.top = box.top;
+        note.style.width = box.width;
+        note.style.height = box.height;
+      });
+      return true;
+    }
+    applyLayout();
+    restorePositions();
+
+    notes().forEach((note) => {
+      let start = null;
+      let moved = false;
+      note.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0) return;
+        start = { x: e.clientX, y: e.clientY };
+        moved = false;
+        note.setPointerCapture(e.pointerId);
+      });
+      note.addEventListener("pointermove", (e) => {
+        if (!start) return;
+        const dx = e.clientX - start.x;
+        const dy = e.clientY - start.y;
+        if (!moved && Math.hypot(dx, dy) < 8) return;
+        moved = true;
+        note.classList.add("dragging");
+        note.style.translate = dx + "px " + dy + "px";
+      });
+      note.addEventListener("pointerup", (e) => {
+        if (!start) return;
+        note.classList.remove("dragging");
+        note.style.translate = "";
+        if (!moved) {
+          note.classList.toggle("flipped");
+        } else {
+          const under = document.elementFromPoint(e.clientX, e.clientY);
+          const other = under && under.closest(".note");
+          if (other && other !== note) {
+            const mine = boxOf(note);
+            const theirs = boxOf(other);
+            note.style.left = theirs.left;
+            note.style.top = theirs.top;
+            note.style.width = theirs.width;
+            note.style.height = theirs.height;
+            other.style.left = mine.left;
+            other.style.top = mine.top;
+            other.style.width = mine.width;
+            other.style.height = mine.height;
+            savePositions();
+          }
+        }
+        start = null;
+      });
+      note.addEventListener("pointercancel", () => {
+        note.classList.remove("dragging");
+        note.style.translate = "";
+        start = null;
+      });
+    });
+
+    document.getElementById("draw").addEventListener("click", () => {
+      const all = notes();
+      all.forEach((n) => n.classList.remove("glow"));
+      const pick = all[Math.floor(Math.random() * all.length)];
+      pick.classList.remove("flipped");
+      pick.classList.add("glow");
+      pick.focus();
+    });
+    document.getElementById("flipAll").addEventListener("click", () => {
+      const all = notes();
+      const open = all.every((n) => n.classList.contains("flipped"));
+      all.forEach((n) => n.classList.toggle("flipped", !open));
+    });
+    document.getElementById("reset").addEventListener("click", () => {
+      localStorage.removeItem(orderKey);
+      localStorage.removeItem("parede-postit-ordem");
+      localStorage.removeItem("parede-postit-pos");
+      localStorage.removeItem("parede-postit-pos-v2");
+      localStorage.removeItem("parede-postit-pos-v3");
+      location.reload();
+    });
+    document.getElementById("print").addEventListener("click", () => {
+      notes().forEach((n) => n.classList.remove("flipped"));
+      window.print();
+    });
+    if (location.search.includes("fundo=1")) document.body.classList.add("fundo");
+  </script>
+</body>
+</html>
