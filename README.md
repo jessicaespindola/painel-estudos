@@ -4,6 +4,8 @@ Uma parede para olhar de relance e lembrar as contas da prova. O conteúdo é o 
 
 A página imita uma parede de papel de verdade: post-its coloridos, letras de mão, tamanhos diferentes, e três pedaços de folha com a regra escrita por extenso. A frente de cada nota é a frase curta, a que vai para a parede de papel. O verso, ao clicar, completa o detalhe.
 
+![Parede de Post-it do CTAL-TM](parede-fundo.png)
+
 Serve para três usos ao mesmo tempo:
 
 - estudar no notebook, com a página aberta;
